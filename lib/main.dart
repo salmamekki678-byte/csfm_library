@@ -1,8 +1,9 @@
 
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+
 import 'firebase_options.dart';
-import 'screens/auth/signup_screen.dart';
+import 'screens/auth/login_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,9 +27,10 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(
           seedColor: Colors.green,
         ),
+        scaffoldBackgroundColor: const Color(0xFFF8F8F2),
         useMaterial3: true,
       ),
-      home: const SignupScreen(),
+      home: const LoginScreen(),
     );
   }
 }
