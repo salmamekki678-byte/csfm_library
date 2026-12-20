@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "492386153663",
+    "project_id": "csfm-library-feb08",
+    "storage_bucket": "csfm-library-feb08.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:492386153663:android:c82a1f1366de03c47c420a",
+        "android_client_info": {
+          "package_name": "com.example.csfm_library"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDijf77b52gkbHnohHHTNCFpdLvEtFxVyc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
