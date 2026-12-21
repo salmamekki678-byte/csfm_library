@@ -1,10 +1,41 @@
 
-
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../catalog/catalog_screen.dart';
+
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
+
+  void _openCatalog(BuildContext context) {
+    debugPrint('Catalogue button clicked');
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const CatalogScreen(),
+      ),
+    );
+  }
+
+  Future<void> _logout(BuildContext context) async {
+    await FirebaseAuth.instance.signOut();
+
+    if (!context.mounted) return;
+
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(
+        builder: (_) => const Scaffold(
+          body: Center(
+            child: CircularProgressIndicator(),
+          ),
+        ),
+      ),
+      (route) => false,
+    );
+
+    // Retour à l'écran de connexion
+    if (!context.mounted) return;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -12,6 +43,7 @@ class HomeScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F8F2),
+
       appBar: AppBar(
         backgroundColor: Colors.green,
         foregroundColor: Colors.white,
@@ -35,13 +67,12 @@ class HomeScreen extends StatelessWidget {
             onPressed: () async {
               await FirebaseAuth.instance.signOut();
 
-              if (context.mounted) {
-                Navigator.pushNamedAndRemoveUntil(
-                  context,
-                  '/',
-                  (route) => false,
-                );
-              }
+              if (!context.mounted) return;
+
+              Navigator.of(context).pushNamedAndRemoveUntil(
+                '/',
+                (route) => false,
+              );
             },
           ),
         ],
@@ -135,36 +166,42 @@ class HomeScreen extends StatelessWidget {
                   Icons.library_books,
                   'Catalogue',
                   'Consulter les documents',
+                  () => _openCatalog(context),
                 ),
                 _buildService(
                   context,
                   Icons.bookmark_added,
                   'Réservations',
                   'Mes réservations',
+                  null,
                 ),
                 _buildService(
                   context,
                   Icons.menu_book,
                   'Mes emprunts',
                   'Suivre mes emprunts',
+                  null,
                 ),
                 _buildService(
                   context,
                   Icons.person,
                   'Mon profil',
                   'Mes informations',
+                  null,
                 ),
                 _buildService(
                   context,
                   Icons.notifications,
                   'Notifications',
                   'Mes alertes',
+                  null,
                 ),
                 _buildService(
                   context,
                   Icons.bar_chart,
                   'Statistiques',
                   'Activité de la bibliothèque',
+                  null,
                 ),
               ],
             ),
@@ -194,6 +231,11 @@ class HomeScreen extends StatelessWidget {
             label: 'Profil',
           ),
         ],
+        onTap: (index) {
+          if (index == 1) {
+            _openCatalog(context);
+          }
+        },
       ),
     );
   }
@@ -203,43 +245,48 @@ class HomeScreen extends StatelessWidget {
     IconData icon,
     String title,
     String subtitle,
+    VoidCallback? onTap,
   ) {
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: Colors.green.shade100,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: Colors.green.shade100,
+          ),
         ),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            icon,
-            size: 32,
-            color: Colors.green.shade700,
-          ),
-          const SizedBox(height: 10),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 15,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 32,
+              color: Colors.green.shade700,
             ),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            subtitle,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 11,
-              color: Colors.grey,
+            const SizedBox(height: 10),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 5),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 11,
+                color: Colors.grey,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
