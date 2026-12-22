@@ -17,33 +17,12 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _logout(BuildContext context) async {
-    await FirebaseAuth.instance.signOut();
-
-    if (!context.mounted) return;
-
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(
-        builder: (_) => const Scaffold(
-          body: Center(
-            child: CircularProgressIndicator(),
-          ),
-        ),
-      ),
-      (route) => false,
-    );
-
-    // Retour à l'écran de connexion
-    if (!context.mounted) return;
-  }
-
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F8F2),
-
       appBar: AppBar(
         backgroundColor: Colors.green,
         foregroundColor: Colors.white,
@@ -77,7 +56,6 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
-
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -91,9 +69,7 @@ class HomeScreen extends StatelessWidget {
                 color: Color(0xFF245C3A),
               ),
             ),
-
             const SizedBox(height: 8),
-
             Text(
               user?.email ?? 'Utilisateur',
               style: const TextStyle(
@@ -101,9 +77,7 @@ class HomeScreen extends StatelessWidget {
                 color: Colors.grey,
               ),
             ),
-
             const SizedBox(height: 25),
-
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(22),
@@ -139,9 +113,7 @@ class HomeScreen extends StatelessWidget {
                 ],
               ),
             ),
-
             const SizedBox(height: 28),
-
             const Text(
               'Nos services',
               style: TextStyle(
@@ -150,9 +122,7 @@ class HomeScreen extends StatelessWidget {
                 color: Color(0xFF245C3A),
               ),
             ),
-
             const SizedBox(height: 16),
-
             GridView.count(
               crossAxisCount: 2,
               shrinkWrap: true,
@@ -208,7 +178,6 @@ class HomeScreen extends StatelessWidget {
           ],
         ),
       ),
-
       bottomNavigationBar: BottomNavigationBar(
         selectedItemColor: Colors.green,
         unselectedItemColor: Colors.grey,
