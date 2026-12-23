@@ -1,10 +1,9 @@
 
-
-
 import 'package:flutter/material.dart';
 
 import '../../models/book_model.dart';
 import '../../services/book_service.dart';
+import 'book_details_screen.dart';
 
 class CatalogScreen extends StatefulWidget {
   const CatalogScreen({super.key});
@@ -35,6 +34,15 @@ class _CatalogScreenState extends State<CatalogScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _openBookDetails(Book book) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BookDetailsScreen(book: book),
+      ),
+    );
   }
 
   List<Book> _filterBooks(List<Book> books) {
@@ -168,6 +176,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: ListTile(
+                        onTap: () => _openBookDetails(book),
                         contentPadding: const EdgeInsets.all(12),
                         leading: ClipRRect(
                           borderRadius: BorderRadius.circular(8),
@@ -233,4 +242,3 @@ class _CatalogScreenState extends State<CatalogScreen> {
     );
   }
 }
-

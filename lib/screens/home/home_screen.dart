@@ -3,16 +3,23 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../catalog/catalog_screen.dart';
+import '../loans/my_loans_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   void _openCatalog(BuildContext context) {
-    debugPrint('Catalogue button clicked');
-
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => const CatalogScreen(),
+      ),
+    );
+  }
+
+  void _openMyLoans(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => MyLoansScreen(),
       ),
     );
   }
@@ -150,7 +157,7 @@ class HomeScreen extends StatelessWidget {
                   Icons.menu_book,
                   'Mes emprunts',
                   'Suivre mes emprunts',
-                  null,
+                  () => _openMyLoans(context),
                 ),
                 _buildService(
                   context,
@@ -203,6 +210,8 @@ class HomeScreen extends StatelessWidget {
         onTap: (index) {
           if (index == 1) {
             _openCatalog(context);
+          } else if (index == 2) {
+            _openMyLoans(context);
           }
         },
       ),

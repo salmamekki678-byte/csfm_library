@@ -1,9 +1,9 @@
 
-
 class Book {
   final String id;
   final String title;
   final String author;
+  final String type;
   final String category;
   final int year;
   final bool isAvailable;
@@ -14,6 +14,7 @@ class Book {
     required this.id,
     required this.title,
     required this.author,
+    this.type = 'Livre',
     required this.category,
     required this.year,
     required this.isAvailable,
@@ -21,12 +22,12 @@ class Book {
     this.description = '',
   });
 
-  // Convertir un document Firestore en objet Book
   factory Book.fromMap(Map<String, dynamic> data, String documentId) {
     return Book(
       id: documentId,
       title: data['title'] ?? '',
       author: data['author'] ?? '',
+      type: data['type'] ?? 'Livre',
       category: data['category'] ?? '',
       year: (data['year'] as num?)?.toInt() ?? 0,
       isAvailable: data['isAvailable'] ?? true,
@@ -35,11 +36,11 @@ class Book {
     );
   }
 
-  // Convertir un objet Book en Map pour Firestore
   Map<String, dynamic> toMap() {
     return {
       'title': title,
       'author': author,
+      'type': type,
       'category': category,
       'year': year,
       'isAvailable': isAvailable,
