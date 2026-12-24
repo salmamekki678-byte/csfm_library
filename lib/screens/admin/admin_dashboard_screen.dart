@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'admin_books_screen.dart';
+import 'admin_loans_screen.dart';
+import 'admin_users_screen.dart';
 
 class AdminDashboardScreen extends StatelessWidget {
   const AdminDashboardScreen({super.key});
@@ -35,7 +37,7 @@ class AdminDashboardScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -80,6 +82,29 @@ class AdminDashboardScreen extends StatelessWidget {
             Card(
               child: ListTile(
                 leading: const Icon(
+                  Icons.assignment,
+                  color: Colors.green,
+                  size: 35,
+                ),
+                title: const Text('Gestion des emprunts'),
+                subtitle: const Text(
+                  'Accepter ou refuser les demandes',
+                ),
+                trailing: const Icon(Icons.arrow_forward_ios),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => AdminLoansScreen(),
+                    ),
+                  );
+                },
+              ),
+            ),
+
+            Card(
+              child: ListTile(
+                leading: const Icon(
                   Icons.people,
                   color: Colors.green,
                   size: 35,
@@ -87,6 +112,14 @@ class AdminDashboardScreen extends StatelessWidget {
                 title: const Text('Gestion des utilisateurs'),
                 subtitle: const Text('Consulter les comptes'),
                 trailing: const Icon(Icons.arrow_forward_ios),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => AdminUsersScreen(),
+                    ),
+                  );
+                },
               ),
             ),
 

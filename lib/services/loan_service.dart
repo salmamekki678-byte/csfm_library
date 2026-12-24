@@ -10,6 +10,7 @@ class LoanService {
 
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
+  // Récupérer les emprunts de l'utilisateur connecté
   Stream<List<Loan>> getMyLoans() {
     final user = _auth.currentUser;
 
@@ -27,6 +28,16 @@ class LoanService {
     });
   }
 
+  // Récupérer tous les emprunts pour l'administrateur
+  Stream<List<Loan>> getAllLoans() {
+    return _loansCollection.snapshots().map((snapshot) {
+      return snapshot.docs.map((doc) {
+        return Loan.fromMap(doc.data(), doc.id);
+      }).toList();
+    });
+  }
+
+  // Envoyer une demande d'emprunt
   Future<void> requestLoan({
     required String bookId,
     required String bookTitle,
@@ -47,6 +58,20 @@ class LoanService {
       'borrowDate': null,
       'returnDate': null,
       'status': 'En attente',
+    });
+  }
+
+  // Accepter ou refuser une demande
+  Future<void> updateLoanStatus(
+    String loanId,
+    String status,
+  ) async {
+    if (status != 'Accepté' && status != 'Refusé') {
+      throw ArgumentError('Statut invalide.');
+    }
+
+    await _loansCollection.doc(loanId).update({
+      'status': status,
     });
   }
 }
