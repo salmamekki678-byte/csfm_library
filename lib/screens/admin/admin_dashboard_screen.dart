@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'admin_books_screen.dart';
 import 'admin_loans_screen.dart';
 import 'admin_users_screen.dart';
+import 'admin_statistics_screen.dart';
 
 class AdminDashboardScreen extends StatelessWidget {
   const AdminDashboardScreen({super.key});
@@ -56,6 +57,7 @@ class AdminDashboardScreen extends StatelessWidget {
             ),
             const SizedBox(height: 25),
 
+            // Gestion des livres
             Card(
               child: ListTile(
                 leading: const Icon(
@@ -79,6 +81,7 @@ class AdminDashboardScreen extends StatelessWidget {
               ),
             ),
 
+            // Gestion des emprunts
             Card(
               child: ListTile(
                 leading: const Icon(
@@ -102,6 +105,7 @@ class AdminDashboardScreen extends StatelessWidget {
               ),
             ),
 
+            // Gestion des utilisateurs
             Card(
               child: ListTile(
                 leading: const Icon(
@@ -123,6 +127,7 @@ class AdminDashboardScreen extends StatelessWidget {
               ),
             ),
 
+            // Statistiques
             Card(
               child: ListTile(
                 leading: const Icon(
@@ -131,8 +136,18 @@ class AdminDashboardScreen extends StatelessWidget {
                   size: 35,
                 ),
                 title: const Text('Statistiques'),
-                subtitle: const Text('Consulter les statistiques'),
+                subtitle: const Text(
+                  'Consulter les statistiques de la bibliothèque',
+                ),
                 trailing: const Icon(Icons.arrow_forward_ios),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const AdminStatisticsScreen(),
+                    ),
+                  );
+                },
               ),
             ),
           ],
