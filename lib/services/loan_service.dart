@@ -8,6 +8,9 @@ class LoanService {
   final CollectionReference<Map<String, dynamic>> _loansCollection =
       FirebaseFirestore.instance.collection('loans');
 
+  final CollectionReference<Map<String, dynamic>> _booksCollection =
+      FirebaseFirestore.instance.collection('books');
+
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
   // Récupérer les emprunts de l'utilisateur connecté
@@ -70,8 +73,97 @@ class LoanService {
       throw ArgumentError('Statut invalide.');
     }
 
-    await _loansCollection.doc(loanId).update({
-      'status': status,
+    final loanRef = _loansCollection.doc(loanId);
+
+    await FirebaseFirestore.instance.runTransaction((transaction) async {
+      final loanSnapshot = await transaction.get(loanRef);
+
+      if (!loanSnapshot.exists) {
+        throw Exception('Demande introuvable.');
+      }
+
+      final loanData = loanSnapshot.data()!;
+      final currentStatus = loanData['status'];
+
+      if (currentStatus != 'En attente') {
+        throw Exception('Cette demande a déjà été traitée.');
+      }
+
+      if (status == 'Refusé') {
+        transaction.update(loanRef, {
+          'status': 'Refusé',
+        });
+        return;
+      }
+
+      final bookId = loanData['bookId'] as String?;
+
+      if (bookId == null || bookId.isEmpty) {
+        throw Exception('Identifiant du livre introuvable.');
+      }
+
+      final bookRef = _booksCollection.doc(bookId);
+      final bookSnapshot = await transaction.get(bookRef);
+
+      if (!bookSnapshot.exists) {
+        throw Exception('Livre introuvable.');
+      }
+
+      final bookData = bookSnapshot.data()!;
+
+      if (bookData['isAvailable'] != true) {
+        throw Exception('Ce livre n’est plus disponible.');
+      }
+
+      transaction.update(loanRef, {
+        'status': 'Accepté',
+        'borrowDate': FieldValue.serverTimestamp(),
+      });
+
+      transaction.update(bookRef, {
+        'isAvailable': false,
+      });
+    });
+  }
+
+  // Retourner un livre
+  Future<void> returnLoan(String loanId) async {
+    final loanRef = _loansCollection.doc(loanId);
+
+    await FirebaseFirestore.instance.runTransaction((transaction) async {
+      final loanSnapshot = await transaction.get(loanRef);
+
+      if (!loanSnapshot.exists) {
+        throw Exception('Emprunt introuvable.');
+      }
+
+      final loanData = loanSnapshot.data()!;
+
+      if (loanData['status'] != 'Accepté') {
+        throw Exception('Cet emprunt ne peut pas être retourné.');
+      }
+
+      final bookId = loanData['bookId'] as String?;
+
+      if (bookId == null || bookId.isEmpty) {
+        throw Exception('Identifiant du livre introuvable.');
+      }
+
+      final bookRef = _booksCollection.doc(bookId);
+      final bookSnapshot = await transaction.get(bookRef);
+
+      if (!bookSnapshot.exists) {
+        throw Exception('Livre introuvable.');
+      }
+
+      transaction.update(loanRef, {
+        'status': 'Retourné',
+        'returnDate': FieldValue.serverTimestamp(),
+      });
+
+      transaction.update(bookRef, {
+        'isAvailable': true,
+      });
     });
   }
 }

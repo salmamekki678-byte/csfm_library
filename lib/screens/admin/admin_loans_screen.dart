@@ -67,7 +67,21 @@ class AdminLoansScreen extends StatelessWidget {
                       Text('Auteur : ${loan.bookAuthor}'),
                       Text('Utilisateur : ${loan.userId}'),
                       Text('Statut : ${loan.status}'),
+                      if (loan.borrowDate != null)
+                        Text(
+                          'Date d’emprunt : ${loan.borrowDate!.day}/'
+                          '${loan.borrowDate!.month}/'
+                          '${loan.borrowDate!.year}',
+                        ),
+                      if (loan.returnDate != null)
+                        Text(
+                          'Date de retour : ${loan.returnDate!.day}/'
+                          '${loan.returnDate!.month}/'
+                          '${loan.returnDate!.year}',
+                        ),
                       const SizedBox(height: 14),
+
+                      // Actions pour une demande en attente
                       if (loan.status == 'En attente')
                         Row(
                           mainAxisAlignment: MainAxisAlignment.end,
@@ -101,6 +115,23 @@ class AdminLoansScreen extends StatelessWidget {
                               child: const Text('Accepter'),
                             ),
                           ],
+                        ),
+
+                      // Action pour retourner un livre
+                      if (loan.status == 'Accepté')
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: ElevatedButton.icon(
+                            onPressed: () {
+                              _returnLoan(context, loan);
+                            },
+                            icon: const Icon(Icons.assignment_return),
+                            label: const Text('Retourner le livre'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.blue,
+                              foregroundColor: Colors.white,
+                            ),
+                          ),
                         ),
                     ],
                   ),
@@ -144,5 +175,31 @@ class AdminLoansScreen extends StatelessWidget {
       );
     }
   }
-}
 
+  Future<void> _returnLoan(
+    BuildContext context,
+    Loan loan,
+  ) async {
+    try {
+      await _loanService.returnLoan(loan.id);
+
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Livre retourné avec succès !'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Erreur : $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+}
