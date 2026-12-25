@@ -4,10 +4,25 @@ import 'package:flutter/material.dart';
 import '../../models/loan_model.dart';
 import '../../services/loan_service.dart';
 
-class MyLoansScreen extends StatelessWidget {
-  MyLoansScreen({super.key});
+class MyLoansScreen extends StatefulWidget {
+  const MyLoansScreen({super.key});
 
+  @override
+  State<MyLoansScreen> createState() => _MyLoansScreenState();
+}
+
+class _MyLoansScreenState extends State<MyLoansScreen> {
   final LoanService _loanService = LoanService();
+
+  String _selectedFilter = 'Tous';
+
+  final List<String> _filters = [
+    'Tous',
+    'En attente',
+    'Accepté',
+    'Refusé',
+    'Retourné',
+  ];
 
   String _formatDate(DateTime? date) {
     if (date == null) return 'Non définie';
@@ -26,6 +41,8 @@ class MyLoansScreen extends StatelessWidget {
         return Colors.red;
       case 'En attente':
         return Colors.orange;
+      case 'Retourné':
+        return Colors.blue;
       default:
         return Colors.grey;
     }
@@ -75,9 +92,7 @@ class MyLoansScreen extends StatelessWidget {
                       const SizedBox(height: 5),
                       Text(
                         'Auteur : ${loan.bookAuthor}',
-                        style: const TextStyle(
-                          color: Colors.grey,
-                        ),
+                        style: const TextStyle(color: Colors.grey),
                       ),
                     ],
                   ),
@@ -150,6 +165,38 @@ class MyLoansScreen extends StatelessWidget {
     );
   }
 
+  Widget _buildFilters() {
+    return SizedBox(
+      height: 50,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: _filters.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final filter = _filters[index];
+          final isSelected = _selectedFilter == filter;
+
+          return ChoiceChip(
+            label: Text(filter),
+            selected: isSelected,
+            selectedColor: Colors.green,
+            backgroundColor: Colors.white,
+            labelStyle: TextStyle(
+              color: isSelected ? Colors.white : Colors.black87,
+              fontWeight: FontWeight.w600,
+            ),
+            onSelected: (_) {
+              setState(() {
+                _selectedFilter = filter;
+              });
+            },
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -185,35 +232,50 @@ class MyLoansScreen extends StatelessWidget {
 
           final loans = snapshot.data ?? [];
 
-          if (loans.isEmpty) {
-            return const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.menu_book_outlined,
-                    size: 65,
-                    color: Colors.grey,
-                  ),
-                  SizedBox(height: 15),
-                  Text(
-                    'Aucun emprunt pour le moment.',
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: Colors.grey,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }
+          final filteredLoans = _selectedFilter == 'Tous'
+              ? loans
+              : loans
+                  .where((loan) => loan.status == _selectedFilter)
+                  .toList();
 
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: loans.length,
-            itemBuilder: (context, index) {
-              return _buildLoanCard(loans[index]);
-            },
+          return Column(
+            children: [
+              const SizedBox(height: 12),
+              _buildFilters(),
+              const SizedBox(height: 12),
+              Expanded(
+                child: filteredLoans.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.filter_list_off,
+                              size: 60,
+                              color: Colors.grey,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              _selectedFilter == 'Tous'
+                                  ? 'Aucun emprunt pour le moment.'
+                                  : 'Aucun emprunt avec ce statut.',
+                              style: const TextStyle(
+                                color: Colors.grey,
+                                fontSize: 16,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: filteredLoans.length,
+                        itemBuilder: (context, index) {
+                          return _buildLoanCard(filteredLoans[index]);
+                        },
+                      ),
+              ),
+            ],
           );
         },
       ),
