@@ -19,6 +19,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
 
   String _selectedCategory = 'Toutes';
   String _searchQuery = '';
+  String _availabilityFilter = 'Tous';
 
   final List<String> _categories = [
     'Toutes',
@@ -45,18 +46,108 @@ class _CatalogScreenState extends State<CatalogScreen> {
     );
   }
 
+  void _resetFilters() {
+    setState(() {
+      _searchController.clear();
+      _searchQuery = '';
+      _selectedCategory = 'Toutes';
+      _availabilityFilter = 'Tous';
+    });
+  }
+
   List<Book> _filterBooks(List<Book> books) {
     return books.where((book) {
+      final query = _searchQuery.toLowerCase().trim();
+
       final matchesSearch =
-          book.title.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          book.author.toLowerCase().contains(_searchQuery.toLowerCase());
+          book.title.toLowerCase().contains(query) ||
+          book.author.toLowerCase().contains(query);
 
       final matchesCategory = _selectedCategory == 'Toutes' ||
           book.category.toLowerCase() ==
               _selectedCategory.toLowerCase();
 
-      return matchesSearch && matchesCategory;
+      final matchesAvailability =
+          _availabilityFilter == 'Tous' ||
+          (_availabilityFilter == 'Disponibles' &&
+              book.isAvailable) ||
+          (_availabilityFilter == 'Indisponibles' &&
+              !book.isAvailable);
+
+      return matchesSearch &&
+          matchesCategory &&
+          matchesAvailability;
     }).toList();
+  }
+
+  Widget _buildCategoryFilters() {
+    return SizedBox(
+      height: 45,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        itemCount: _categories.length,
+        itemBuilder: (context, index) {
+          final category = _categories[index];
+
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: ChoiceChip(
+              label: Text(category),
+              selected: _selectedCategory == category,
+              selectedColor: Colors.green.shade200,
+              onSelected: (_) {
+                setState(() {
+                  _selectedCategory = category;
+                });
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildAvailabilityFilters() {
+    const filters = [
+      'Tous',
+      'Disponibles',
+      'Indisponibles',
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Wrap(
+        spacing: 8,
+        children: filters.map((filter) {
+          final selected = _availabilityFilter == filter;
+
+          return ChoiceChip(
+            avatar: Icon(
+              filter == 'Tous'
+                  ? Icons.library_books
+                  : filter == 'Disponibles'
+                      ? Icons.check_circle
+                      : Icons.cancel,
+              size: 16,
+              color: selected ? Colors.white : Colors.green,
+            ),
+            label: Text(filter),
+            selected: selected,
+            selectedColor: Colors.green,
+            labelStyle: TextStyle(
+              color: selected ? Colors.white : Colors.black87,
+              fontWeight: FontWeight.w500,
+            ),
+            onSelected: (_) {
+              setState(() {
+                _availabilityFilter = filter;
+              });
+            },
+          );
+        }).toList(),
+      ),
+    );
   }
 
   @override
@@ -74,7 +165,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
             child: TextField(
               controller: _searchController,
               onChanged: (value) {
@@ -85,6 +176,17 @@ class _CatalogScreenState extends State<CatalogScreen> {
               decoration: InputDecoration(
                 hintText: 'Rechercher un livre ou un auteur...',
                 prefixIcon: const Icon(Icons.search),
+                suffixIcon: _searchQuery.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () {
+                          setState(() {
+                            _searchController.clear();
+                            _searchQuery = '';
+                          });
+                        },
+                      )
+                    : null,
                 filled: true,
                 fillColor: Colors.white,
                 border: OutlineInputBorder(
@@ -95,33 +197,35 @@ class _CatalogScreenState extends State<CatalogScreen> {
             ),
           ),
 
-          SizedBox(
-            height: 45,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              itemCount: _categories.length,
-              itemBuilder: (context, index) {
-                final category = _categories[index];
+          _buildCategoryFilters(),
 
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: ChoiceChip(
-                    label: Text(category),
-                    selected: _selectedCategory == category,
-                    selectedColor: Colors.green.shade200,
-                    onSelected: (_) {
-                      setState(() {
-                        _selectedCategory = category;
-                      });
-                    },
+          const SizedBox(height: 10),
+
+          _buildAvailabilityFilters(),
+
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 8,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Résultats de recherche',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF245C3A),
                   ),
-                );
-              },
+                ),
+                TextButton.icon(
+                  onPressed: _resetFilters,
+                  icon: const Icon(Icons.refresh, size: 18),
+                  label: const Text('Réinitialiser'),
+                ),
+              ],
             ),
           ),
-
-          const SizedBox(height: 12),
 
           Expanded(
             child: StreamBuilder<List<Book>>(
@@ -148,91 +252,121 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   );
                 }
 
-                final books = _filterBooks(snapshot.data ?? []);
+                final allBooks = snapshot.data ?? [];
+                final books = _filterBooks(allBooks);
 
-                if (books.isEmpty) {
-                  return const Center(
-                    child: Text(
-                      'Aucun livre trouvé.',
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: Colors.grey,
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 4,
                       ),
-                    ),
-                  );
-                }
-
-                return ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: books.length,
-                  itemBuilder: (context, index) {
-                    final book = books[index];
-
-                    return Card(
-                      color: Colors.white,
-                      margin: const EdgeInsets.only(bottom: 14),
-                      elevation: 2,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: ListTile(
-                        onTap: () => _openBookDetails(book),
-                        contentPadding: const EdgeInsets.all(12),
-                        leading: ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: book.imageUrl.isNotEmpty
-                              ? Image.network(
-                                  book.imageUrl,
-                                  width: 60,
-                                  height: 80,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) =>
-                                      const Icon(
-                                    Icons.menu_book,
-                                    size: 45,
-                                    color: Colors.green,
-                                  ),
-                                )
-                              : const SizedBox(
-                                  width: 60,
-                                  height: 80,
-                                  child: Icon(
-                                    Icons.menu_book,
-                                    size: 45,
-                                    color: Colors.green,
-                                  ),
-                                ),
-                        ),
-                        title: Text(
-                          book.title,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          '${books.length} livre(s) trouvé(s)',
                           style: const TextStyle(
-                            fontWeight: FontWeight.bold,
+                            color: Colors.grey,
+                            fontSize: 13,
                           ),
                         ),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Auteur : ${book.author}'),
-                            Text('Catégorie : ${book.category}'),
-                            Text('Année : ${book.year}'),
-                            const SizedBox(height: 5),
-                            Text(
-                              book.isAvailable
-                                  ? 'Disponible'
-                                  : 'Indisponible',
-                              style: TextStyle(
-                                color: book.isAvailable
-                                    ? Colors.green
-                                    : Colors.red,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                        isThreeLine: true,
                       ),
-                    );
-                  },
+                    ),
+                    Expanded(
+                      child: books.isEmpty
+                          ? const Center(
+                              child: Text(
+                                'Aucun livre trouvé.',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                            )
+                          : ListView.builder(
+                              padding: const EdgeInsets.all(16),
+                              itemCount: books.length,
+                              itemBuilder: (context, index) {
+                                final book = books[index];
+
+                                return Card(
+                                  color: Colors.white,
+                                  margin: const EdgeInsets.only(
+                                    bottom: 14,
+                                  ),
+                                  elevation: 2,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius:
+                                        BorderRadius.circular(14),
+                                  ),
+                                  child: ListTile(
+                                    onTap: () =>
+                                        _openBookDetails(book),
+                                    contentPadding:
+                                        const EdgeInsets.all(12),
+                                    leading: ClipRRect(
+                                      borderRadius:
+                                          BorderRadius.circular(8),
+                                      child: book.imageUrl.isNotEmpty
+                                          ? Image.network(
+                                              book.imageUrl,
+                                              width: 60,
+                                              height: 80,
+                                              fit: BoxFit.cover,
+                                              errorBuilder:
+                                                  (_, __, ___) =>
+                                                      const Icon(
+                                                Icons.menu_book,
+                                                size: 45,
+                                                color: Colors.green,
+                                              ),
+                                            )
+                                          : const SizedBox(
+                                              width: 60,
+                                              height: 80,
+                                              child: Icon(
+                                                Icons.menu_book,
+                                                size: 45,
+                                                color: Colors.green,
+                                              ),
+                                            ),
+                                    ),
+                                    title: Text(
+                                      book.title,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    subtitle: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text('Auteur : ${book.author}'),
+                                        Text(
+                                            'Catégorie : ${book.category}'),
+                                        Text('Année : ${book.year}'),
+                                        const SizedBox(height: 5),
+                                        Text(
+                                          book.isAvailable
+                                              ? 'Disponible'
+                                              : 'Indisponible',
+                                          style: TextStyle(
+                                            color: book.isAvailable
+                                                ? Colors.green
+                                                : Colors.red,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    isThreeLine: true,
+                                  ),
+                                );
+                              },
+                            ),
+                    ),
+                  ],
                 );
               },
             ),
