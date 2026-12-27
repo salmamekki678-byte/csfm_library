@@ -232,9 +232,16 @@ class _MyLoansScreenState extends State<MyLoansScreen> {
 
           final loans = snapshot.data ?? [];
 
+          // Trier les emprunts du plus récent au plus ancien.
+          final sortedLoans = List<Loan>.from(loans)
+            ..sort(
+              (a, b) => b.requestDate.compareTo(a.requestDate),
+            );
+
+          // Appliquer le filtre après le tri.
           final filteredLoans = _selectedFilter == 'Tous'
-              ? loans
-              : loans
+              ? sortedLoans
+              : sortedLoans
                   .where((loan) => loan.status == _selectedFilter)
                   .toList();
 
