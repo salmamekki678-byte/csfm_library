@@ -6,7 +6,6 @@ import 'package:fl_chart/fl_chart.dart';
 class AdminStatisticsScreen extends StatelessWidget {
   const AdminStatisticsScreen({super.key});
 
-  // Compter les documents d'une collection
   Stream<int> _countStream(String collection) {
     return FirebaseFirestore.instance
         .collection(collection)
@@ -14,16 +13,18 @@ class AdminStatisticsScreen extends StatelessWidget {
         .map((snapshot) => snapshot.size);
   }
 
-  // Compter les demandes selon leur statut
-  Stream<int> _loanCountStream(String status) {
+  Stream<int> _filteredCountStream(
+    String collection,
+    String field,
+    dynamic value,
+  ) {
     return FirebaseFirestore.instance
-        .collection('loans')
-        .where('status', isEqualTo: status)
+        .collection(collection)
+        .where(field, isEqualTo: value)
         .snapshots()
         .map((snapshot) => snapshot.size);
   }
 
-  // Récupérer les statistiques des emprunts
   Stream<Map<String, int>> _loanStatsStream() {
     return FirebaseFirestore.instance
         .collection('loans')
@@ -32,6 +33,7 @@ class AdminStatisticsScreen extends StatelessWidget {
       int pending = 0;
       int accepted = 0;
       int refused = 0;
+      int returned = 0;
 
       for (final doc in snapshot.docs) {
         final status = doc.data()['status'];
@@ -42,6 +44,8 @@ class AdminStatisticsScreen extends StatelessWidget {
           accepted++;
         } else if (status == 'Refusé') {
           refused++;
+        } else if (status == 'Retourné') {
+          returned++;
         }
       }
 
@@ -49,11 +53,11 @@ class AdminStatisticsScreen extends StatelessWidget {
         'En attente': pending,
         'Accepté': accepted,
         'Refusé': refused,
+        'Retourné': returned,
       };
     });
   }
 
-  // Carte statistique
   Widget _buildStatCard({
     required String title,
     required IconData icon,
@@ -116,7 +120,6 @@ class AdminStatisticsScreen extends StatelessWidget {
     );
   }
 
-  // Légende du graphique
   Widget _buildLegend(Color color, String title, int value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -134,16 +137,13 @@ class AdminStatisticsScreen extends StatelessWidget {
           Expanded(child: Text(title)),
           Text(
             '$value',
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-            ),
+            style: const TextStyle(fontWeight: FontWeight.bold),
           ),
         ],
       ),
     );
   }
 
-  // Diagramme circulaire des emprunts
   Widget _buildLoanChart() {
     return StreamBuilder<Map<String, int>>(
       stream: _loanStatsStream(),
@@ -165,8 +165,9 @@ class AdminStatisticsScreen extends StatelessWidget {
         final pending = stats['En attente'] ?? 0;
         final accepted = stats['Accepté'] ?? 0;
         final refused = stats['Refusé'] ?? 0;
+        final returned = stats['Retourné'] ?? 0;
 
-        final total = pending + accepted + refused;
+        final total = pending + accepted + refused + returned;
 
         if (total == 0) {
           return const Padding(
@@ -180,7 +181,7 @@ class AdminStatisticsScreen extends StatelessWidget {
         return Column(
           children: [
             SizedBox(
-              height: 220,
+              height: 230,
               child: PieChart(
                 PieChartData(
                   sectionsSpace: 3,
@@ -222,6 +223,18 @@ class AdminStatisticsScreen extends StatelessWidget {
                           fontSize: 16,
                         ),
                       ),
+                    if (returned > 0)
+                      PieChartSectionData(
+                        value: returned.toDouble(),
+                        color: Colors.blue,
+                        title: '$returned',
+                        radius: 65,
+                        titleStyle: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -230,6 +243,9 @@ class AdminStatisticsScreen extends StatelessWidget {
             _buildLegend(Colors.orange, 'En attente', pending),
             _buildLegend(Colors.green, 'Acceptées', accepted),
             _buildLegend(Colors.red, 'Refusées', refused),
+            _buildLegend(Colors.blue, 'Retournées', returned),
+            const Divider(),
+            _buildLegend(Colors.grey, 'Total', total),
           ],
         );
       },
@@ -264,7 +280,6 @@ class AdminStatisticsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 20),
 
-            // Total des livres
             _buildStatCard(
               title: 'Total des livres',
               icon: Icons.menu_book,
@@ -272,7 +287,28 @@ class AdminStatisticsScreen extends StatelessWidget {
               stream: _countStream('books'),
             ),
 
-            // Total des utilisateurs
+            _buildStatCard(
+              title: 'Livres disponibles',
+              icon: Icons.library_add_check,
+              color: Colors.teal,
+              stream: _filteredCountStream(
+                'books',
+                'isAvailable',
+                true,
+              ),
+            ),
+
+            _buildStatCard(
+              title: 'Livres empruntés',
+              icon: Icons.bookmark,
+              color: Colors.deepOrange,
+              stream: _filteredCountStream(
+                'books',
+                'isAvailable',
+                false,
+              ),
+            ),
+
             _buildStatCard(
               title: 'Total des utilisateurs',
               icon: Icons.people,
@@ -280,31 +316,50 @@ class AdminStatisticsScreen extends StatelessWidget {
               stream: _countStream('users'),
             ),
 
-            // Demandes en attente
             _buildStatCard(
               title: 'Demandes en attente',
               icon: Icons.hourglass_empty,
               color: Colors.orange,
-              stream: _loanCountStream('En attente'),
+              stream: _filteredCountStream(
+                'loans',
+                'status',
+                'En attente',
+              ),
             ),
 
-            // Emprunts acceptés
             _buildStatCard(
               title: 'Emprunts acceptés',
               icon: Icons.check_circle,
               color: Colors.green,
-              stream: _loanCountStream('Accepté'),
+              stream: _filteredCountStream(
+                'loans',
+                'status',
+                'Accepté',
+              ),
             ),
 
-            // Demandes refusées
             _buildStatCard(
               title: 'Demandes refusées',
               icon: Icons.cancel,
               color: Colors.red,
-              stream: _loanCountStream('Refusé'),
+              stream: _filteredCountStream(
+                'loans',
+                'status',
+                'Refusé',
+              ),
             ),
 
-            // Total des demandes
+            _buildStatCard(
+              title: 'Livres retournés',
+              icon: Icons.assignment_return,
+              color: Colors.blue,
+              stream: _filteredCountStream(
+                'loans',
+                'status',
+                'Retourné',
+              ),
+            ),
+
             _buildStatCard(
               title: 'Total des demandes',
               icon: Icons.assignment,
