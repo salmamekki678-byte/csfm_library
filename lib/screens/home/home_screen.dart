@@ -4,6 +4,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../catalog/catalog_screen.dart';
 import '../loans/my_loans_screen.dart';
+import '../profile/profile_screen.dart';
+import '../notifications/notifications_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -24,6 +26,22 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  void _openProfile(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const ProfileScreen(),
+      ),
+    );
+  }
+
+  void _openNotifications(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const NotificationsScreen(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
@@ -40,13 +58,7 @@ class HomeScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications_outlined),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Aucune notification pour le moment.'),
-                ),
-              );
-            },
+            onPressed: () => _openNotifications(context),
           ),
           IconButton(
             icon: const Icon(Icons.logout),
@@ -95,11 +107,7 @@ class HomeScreen extends StatelessWidget {
               child: const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    Icons.menu_book,
-                    size: 45,
-                    color: Colors.white,
-                  ),
+                  Icon(Icons.menu_book, size: 45, color: Colors.white),
                   SizedBox(height: 12),
                   Text(
                     'Découvrez notre bibliothèque !',
@@ -112,10 +120,7 @@ class HomeScreen extends StatelessWidget {
                   SizedBox(height: 8),
                   Text(
                     'Explorez les livres et trouvez vos prochaines lectures.',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                    ),
+                    style: TextStyle(color: Colors.white, fontSize: 14),
                   ),
                 ],
               ),
@@ -164,14 +169,14 @@ class HomeScreen extends StatelessWidget {
                   Icons.person,
                   'Mon profil',
                   'Mes informations',
-                  null,
+                  () => _openProfile(context),
                 ),
                 _buildService(
                   context,
                   Icons.notifications,
                   'Notifications',
                   'Mes alertes',
-                  null,
+                  () => _openNotifications(context),
                 ),
                 _buildService(
                   context,
@@ -212,6 +217,8 @@ class HomeScreen extends StatelessWidget {
             _openCatalog(context);
           } else if (index == 2) {
             _openMyLoans(context);
+          } else if (index == 3) {
+            _openProfile(context);
           }
         },
       ),
@@ -233,18 +240,12 @@ class HomeScreen extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: Colors.green.shade100,
-          ),
+          border: Border.all(color: Colors.green.shade100),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              icon,
-              size: 32,
-              color: Colors.green.shade700,
-            ),
+            Icon(icon, size: 32, color: Colors.green.shade700),
             const SizedBox(height: 10),
             Text(
               title,
@@ -258,10 +259,7 @@ class HomeScreen extends StatelessWidget {
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 11,
-                color: Colors.grey,
-              ),
+              style: const TextStyle(fontSize: 11, color: Colors.grey),
             ),
           ],
         ),

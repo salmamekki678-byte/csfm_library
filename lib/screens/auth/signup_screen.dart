@@ -15,6 +15,7 @@ class _SignupScreenState extends State<SignupScreen> {
 
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
@@ -43,6 +44,7 @@ class _SignupScreenState extends State<SignupScreen> {
         'uid': user.uid,
         'name': _nameController.text.trim(),
         'email': _emailController.text.trim(),
+        'phone': _phoneController.text.trim(),
         'accountType': _accountType,
         'role': 'learner',
         'createdAt': FieldValue.serverTimestamp(),
@@ -88,6 +90,7 @@ class _SignupScreenState extends State<SignupScreen> {
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
+    _phoneController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -150,6 +153,22 @@ class _SignupScreenState extends State<SignupScreen> {
                 validator: (value) =>
                     value == null || !value.contains('@')
                         ? 'Entrez un email valide'
+                        : null,
+              ),
+              const SizedBox(height: 16),
+
+              TextFormField(
+                controller: _phoneController,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                  labelText: 'Téléphone',
+                  hintText: 'Exemple :  XX XXX XXX',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.phone),
+                ),
+                validator: (value) =>
+                    value == null || value.trim().isEmpty
+                        ? 'Entrez votre numéro de téléphone'
                         : null,
               ),
               const SizedBox(height: 16),
