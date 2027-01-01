@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -6,6 +5,7 @@ import '../catalog/catalog_screen.dart';
 import '../loans/my_loans_screen.dart';
 import '../profile/profile_screen.dart';
 import '../notifications/notifications_screen.dart';
+import '../my_favorites_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -38,6 +38,14 @@ class HomeScreen extends StatelessWidget {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => const NotificationsScreen(),
+      ),
+    );
+  }
+
+  void _openFavorites(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const MyFavoritesScreen(),
       ),
     );
   }
@@ -149,6 +157,13 @@ class HomeScreen extends StatelessWidget {
                   'Catalogue',
                   'Consulter les documents',
                   () => _openCatalog(context),
+                ),
+                _buildService(
+                  context,
+                  Icons.favorite,
+                  'Mes favoris',
+                  'Mes documents préférés',
+                  () => _openFavorites(context),
                 ),
                 _buildService(
                   context,
@@ -267,3 +282,4 @@ class HomeScreen extends StatelessWidget {
     );
   }
 }
+

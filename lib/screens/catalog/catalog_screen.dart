@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/book_model.dart';
 import '../../services/book_service.dart';
+import '../../services/favorite_service.dart';
 import 'book_details_screen.dart';
 
 class CatalogScreen extends StatefulWidget {
@@ -14,8 +15,12 @@ class CatalogScreen extends StatefulWidget {
 
 class _CatalogScreenState extends State<CatalogScreen> {
   final BookService _bookService = BookService();
+  final FavoriteService _favoriteService = FavoriteService();
+
   final TextEditingController _searchController =
       TextEditingController();
+
+  late final Stream<Set<String>> _favoriteIdsStream;
 
   String _selectedCategory = 'Toutes';
   String _searchQuery = '';
@@ -32,6 +37,12 @@ class _CatalogScreenState extends State<CatalogScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _favoriteIdsStream = _favoriteService.getFavoriteBookIds();
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
@@ -44,6 +55,33 @@ class _CatalogScreenState extends State<CatalogScreen> {
         builder: (_) => BookDetailsScreen(book: book),
       ),
     );
+  }
+
+  Future<void> _toggleFavorite(Book book) async {
+    try {
+      await _favoriteService.toggleFavorite(book);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Favoris mis à jour : ${book.title}',
+          ),
+          duration: const Duration(seconds: 1),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Erreur : $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   void _resetFilters() {
@@ -150,6 +188,81 @@ class _CatalogScreenState extends State<CatalogScreen> {
     );
   }
 
+  Widget _buildBookCard(Book book, Set<String> favoriteIds) {
+    final isFavorite = favoriteIds.contains(book.id);
+
+    return Card(
+      color: Colors.white,
+      margin: const EdgeInsets.only(bottom: 14),
+      elevation: 2,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: ListTile(
+        onTap: () => _openBookDetails(book),
+        contentPadding: const EdgeInsets.all(12),
+        leading: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: book.imageUrl.isNotEmpty
+              ? Image.network(
+                  book.imageUrl,
+                  width: 60,
+                  height: 80,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const Icon(
+                    Icons.menu_book,
+                    size: 45,
+                    color: Colors.green,
+                  ),
+                )
+              : const SizedBox(
+                  width: 60,
+                  height: 80,
+                  child: Icon(
+                    Icons.menu_book,
+                    size: 45,
+                    color: Colors.green,
+                  ),
+                ),
+        ),
+        title: Text(
+          book.title,
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Auteur : ${book.author}'),
+            Text('Catégorie : ${book.category}'),
+            Text('Année : ${book.year}'),
+            const SizedBox(height: 5),
+            Text(
+              book.isAvailable ? 'Disponible' : 'Indisponible',
+              style: TextStyle(
+                color: book.isAvailable ? Colors.green : Colors.red,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+        isThreeLine: true,
+        trailing: IconButton(
+          tooltip: isFavorite
+              ? 'Retirer des favoris'
+              : 'Ajouter aux favoris',
+          icon: Icon(
+            isFavorite ? Icons.favorite : Icons.favorite_border,
+            color: isFavorite ? Colors.red : Colors.grey,
+            size: 27,
+          ),
+          onPressed: () => _toggleFavorite(book),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -228,11 +341,19 @@ class _CatalogScreenState extends State<CatalogScreen> {
           ),
 
           Expanded(
-            child: StreamBuilder<List<Book>>(
-              stream: _bookService.getBooks(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState ==
-                    ConnectionState.waiting) {
+            child: StreamBuilder<Set<String>>(
+              stream: _favoriteIdsStream,
+              builder: (context, favoriteSnapshot) {
+                if (favoriteSnapshot.hasError) {
+                  return Center(
+                    child: Text(
+                      'Erreur des favoris : ${favoriteSnapshot.error}',
+                      textAlign: TextAlign.center,
+                    ),
+                  );
+                }
+
+                if (!favoriteSnapshot.hasData) {
                   return const Center(
                     child: CircularProgressIndicator(
                       color: Colors.green,
@@ -240,133 +361,80 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   );
                 }
 
-                if (snapshot.hasError) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Text(
-                        'Erreur de chargement : ${snapshot.error}',
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  );
-                }
+                final favoriteIds = favoriteSnapshot.data!;
 
-                final allBooks = snapshot.data ?? [];
-                final books = _filterBooks(allBooks);
+                return StreamBuilder<List<Book>>(
+                  stream: _bookService.getBooks(),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState ==
+                        ConnectionState.waiting) {
+                      return const Center(
+                        child: CircularProgressIndicator(
+                          color: Colors.green,
+                        ),
+                      );
+                    }
 
-                return Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 4,
-                      ),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          '${books.length} livre(s) trouvé(s)',
-                          style: const TextStyle(
-                            color: Colors.grey,
-                            fontSize: 13,
+                    if (snapshot.hasError) {
+                      return Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Text(
+                            'Erreur de chargement : ${snapshot.error}',
+                            textAlign: TextAlign.center,
                           ),
                         ),
-                      ),
-                    ),
-                    Expanded(
-                      child: books.isEmpty
-                          ? const Center(
-                              child: Text(
-                                'Aucun livre trouvé.',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                            )
-                          : ListView.builder(
-                              padding: const EdgeInsets.all(16),
-                              itemCount: books.length,
-                              itemBuilder: (context, index) {
-                                final book = books[index];
+                      );
+                    }
 
-                                return Card(
-                                  color: Colors.white,
-                                  margin: const EdgeInsets.only(
-                                    bottom: 14,
-                                  ),
-                                  elevation: 2,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius:
-                                        BorderRadius.circular(14),
-                                  ),
-                                  child: ListTile(
-                                    onTap: () =>
-                                        _openBookDetails(book),
-                                    contentPadding:
-                                        const EdgeInsets.all(12),
-                                    leading: ClipRRect(
-                                      borderRadius:
-                                          BorderRadius.circular(8),
-                                      child: book.imageUrl.isNotEmpty
-                                          ? Image.network(
-                                              book.imageUrl,
-                                              width: 60,
-                                              height: 80,
-                                              fit: BoxFit.cover,
-                                              errorBuilder:
-                                                  (_, __, ___) =>
-                                                      const Icon(
-                                                Icons.menu_book,
-                                                size: 45,
-                                                color: Colors.green,
-                                              ),
-                                            )
-                                          : const SizedBox(
-                                              width: 60,
-                                              height: 80,
-                                              child: Icon(
-                                                Icons.menu_book,
-                                                size: 45,
-                                                color: Colors.green,
-                                              ),
-                                            ),
-                                    ),
-                                    title: Text(
-                                      book.title,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    subtitle: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text('Auteur : ${book.author}'),
-                                        Text(
-                                            'Catégorie : ${book.category}'),
-                                        Text('Année : ${book.year}'),
-                                        const SizedBox(height: 5),
-                                        Text(
-                                          book.isAvailable
-                                              ? 'Disponible'
-                                              : 'Indisponible',
-                                          style: TextStyle(
-                                            color: book.isAvailable
-                                                ? Colors.green
-                                                : Colors.red,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    isThreeLine: true,
-                                  ),
-                                );
-                              },
+                    final allBooks = snapshot.data ?? [];
+                    final books = _filterBooks(allBooks);
+
+                    return Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 4,
+                          ),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              '${books.length} livre(s) trouvé(s)',
+                              style: const TextStyle(
+                                color: Colors.grey,
+                                fontSize: 13,
+                              ),
                             ),
-                    ),
-                  ],
+                          ),
+                        ),
+                        Expanded(
+                          child: books.isEmpty
+                              ? const Center(
+                                  child: Text(
+                                    'Aucun livre trouvé.',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      color: Colors.grey,
+                                    ),
+                                  ),
+                                )
+                              : ListView.builder(
+                                  padding: const EdgeInsets.all(16),
+                                  itemCount: books.length,
+                                  itemBuilder: (context, index) {
+                                    final book = books[index];
+
+                                    return _buildBookCard(
+                                      book,
+                                      favoriteIds,
+                                    );
+                                  },
+                                ),
+                        ),
+                      ],
+                    );
+                  },
                 );
               },
             ),
